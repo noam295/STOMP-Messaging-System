@@ -1,0 +1,22 @@
+{
+  "team a": "usa",
+  "team b": "canada",
+  "events": [
+    {
+      "event name": "Canada match kickoff",
+      "time": 0,
+      "general game updates": {"before halftime": true, "active": true},
+      "team a updates": {"goals": 0},
+      "team b updates": {"goals": 0},
+      "description": "The usa versus canada match has started."
+    },
+    {
+      "event name": "Canada scores against USA",
+      "time": 720,
+      "general game updates": {},
+      "team a updates": {},
+      "team b updates": {"goals": 1},
+      "description": "Canada takes a 1-0 lead.\nThis event belongs only to the canada channel."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+// Pure reconstruction fixtures; they are tests, never substituted for live events.
+import assert from 'node:assert/strict';
+import '../../visualizer/model.js';
+const events=[];
+function add(type,fields={}){events.push({type,seq:events.length+1,details:{},...fields});}
+add('connection.opened',{connectionId:1});
+add('auth.succeeded',{connectionId:1,details:{username:'alice'}});
+add('subscription.added',{connectionId:1,details:{channel:'/usa_mexico',subscriptionId:'5'}});
+const before=TraceModel.build(events);
+assert.equal(before.clients.get(1).username,'alice');assert.equal(before.channels.get('/usa_mexico').length,1);
+add('socket.read_completed',{readTaskId:'r1',details:{bytes:12}});
+add('task.started',{readTaskId:'r1',taskId:'t1',thread:'worker-1'});
+assert.equal(TraceModel.build(events).commands.size,0,'Partial reads must not synthesize commands');
+add('stomp.command_decoded',{connectionId:1,readTaskId:'r1',taskId:'t1',commandId:'c1',details:{command:'SEND'}});
+add('stomp.command_decoded',{connectionId:1,readTaskId:'r1',taskId:'t1',commandId:'c2',details:{command:'SEND'}});
+assert.equal(TraceModel.build(events).commands.size,2,'One read can complete two commands');
+add('message.routed',{commandId:'c1',details:{recipients:[{connectionId:1,subscriptionId:'5'}]}});
+add('delivery.queued',{commandId:'c1',deliveryId:'d1',connectionId:1});
+assert.equal(TraceModel.build(events).deliveries.get('d1').completed,undefined,'Admission is not completion');
+add('delivery.write_progress',{commandId:'c1',deliveryId:'d1',connectionId:1,details:{bytesWritten:4,remainingBytes:8}});
+assert.equal(TraceModel.build(events).deliveries.get('d1').completed,undefined,'Partial write is not completion');
+add('delivery.socket_write_completed',{commandId:'c1',deliveryId:'d1',connectionId:1});
+assert(TraceModel.build(events).deliveries.get('d1').completed);
+add('subscription.removed',{connectionId:1,details:{channel:'/usa_mexico',subscriptionId:'5'}});
+assert.equal(TraceModel.build(events).channels.size,0);
+assert.equal(TraceModel.journey(events,'c1').route.details.recipients.length,1,'Later unsubscribe must not rewrite routing');
+assert.equal(TraceModel.journey(events,'c1').read.readTaskId,'r1');
+add('trace.dropped',{details:{total:7}});
+assert.equal(TraceModel.build(events).dropped,7);
+assert.equal(TraceModel.build(events.slice(0,3)).channels.size,1,'Replay prefix reconstructs old state');
+add('stomp.command_decoded',{connectionId:1,commandId:'unlinked',details:{command:'CONNECT'}});
+assert.equal(TraceModel.journey(events,'unlinked').read,null,'Absent identifiers must not create links');
+add('connection.closed',{connectionId:1});assert.equal(TraceModel.build(events).clients.get(1).open,false);
+console.log('PASS reconstruction: memberships, read/frame distinction, correlation, partial writes, loss, historical snapshots, unknown links');

@@ -1,0 +1,2 @@
+# Store text consistently across Linux and macOS without changing Git configuration.
+* text=auto eol=lf

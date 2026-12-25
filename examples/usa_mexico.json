@@ -1,0 +1,22 @@
+{
+  "team a": "usa",
+  "team b": "mexico",
+  "events": [
+    {
+      "event name": "Mexico match kickoff",
+      "time": 0,
+      "general game updates": {"before halftime": true, "active": true},
+      "team a updates": {"goals": 0},
+      "team b updates": {"goals": 0},
+      "description": "The usa versus mexico match has started."
+    },
+    {
+      "event name": "USA scores against Mexico",
+      "time": 600,
+      "general game updates": {},
+      "team a updates": {"goals": 1},
+      "team b updates": {},
+      "description": "USA takes a 1-0 lead.\nThe finish follows a pass into the penalty area."
+    }
+  ]
+}

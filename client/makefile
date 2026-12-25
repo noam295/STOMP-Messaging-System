@@ -1,27 +1,26 @@
-CFLAGS:=-c -Wall -Weffc++ -g -std=c++11 -Iinclude
-LDFLAGS:=-lboost_system -lpthread
+CXX ?= g++
+CPPFLAGS ?= -Iinclude
+CXXFLAGS ?= -Wall -Weffc++ -g -std=c++11
+LDLIBS ?= -lboost_system -pthread
+OBJECTS := bin/ConnectionHandler.o bin/StompProtocol.o bin/event.o bin/StompClient.o
 
-all: EchoClient
+.PHONY: all StompWCIClient clean
+all: bin/StompWCIClient
 
-EchoClient: bin/ConnectionHandler.o bin/echoClient.o
-	g++ -o bin/EchoClient bin/ConnectionHandler.o bin/echoClient.o $(LDFLAGS)
+# Named alias also supports editor tasks and an explicit make StompWCIClient.
+StompWCIClient: bin/StompWCIClient
 
-StompWCIClient: bin/ConnectionHandler.o bin/StompClient.obin/event.o
-	g++ -o bin/StompWCIClient bin/ConnectionHandler.o bin/StompClient.o $(LDFLAGS)
+bin/StompWCIClient: $(OBJECTS)
+	$(CXX) $(LDFLAGS) -o $@ $(OBJECTS) $(LDLIBS)
 
-bin/ConnectionHandler.o: src/ConnectionHandler.cpp
-	g++ $(CFLAGS) -o bin/ConnectionHandler.o src/ConnectionHandler.cpp
+# Create the output directory on a fresh clone; generated dependencies track headers.
+bin/%.o: src/%.cpp | bin
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -MMD -MP -c -o $@ $<
 
-bin/echoClient.o: src/echoClient.cpp
-	g++ $(CFLAGS) -o bin/echoClient.o src/echoClient.cpp
+bin:
+	mkdir -p bin
 
-bin/event.o: src/event.cpp
-	g++ $(CFLAGS) -o bin/event.o src/event.cpp
+-include $(OBJECTS:.o=.d)
 
-bin/StompClient.o: src/StompClient.cpp
-	g++ $(CFLAGS) -o bin/StompClient.o src/StompClient.cpp
-
-.PHONY: clean
 clean:
-	rm -f bin/*
-	
+	$(RM) $(OBJECTS) $(OBJECTS:.o=.d) bin/StompWCIClient

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>STOMP / Execution Observatory</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/model.js"></script><script defer src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-mark">S<span>↗</span></span><span>STOMP<span class="brand-sub">EXECUTION OBSERVATORY</span></span></a>
+    <div class="nav-label">INSPECT EXECUTION</div>
+    <nav aria-label="Views">
+      <button data-view="overview" class="active"><span>◈</span> System overview</button>
+      <button data-view="journey"><span>↳</span> Message journey</button>
+      <button data-view="workers"><span>≋</span> Worker timeline</button>
+      <button data-view="log"><span>☷</span> Event log</button>
+    </nav>
+    <div class="sidebar-note"><span class="dot blue"></span> OBSERVE. DON'T INTERVENE.<p>Real server events.<br>No simulated execution.<br>No control over STOMP.</p></div>
+    <div class="sidebar-foot">TPC + REACTOR<br><span>Java → JSONL → SSE</span></div>
+  </aside>
+  <main>
+    <header><div><div class="eyebrow">NETWORKING / CONCURRENCY / EXECUTION</div><h1 id="view-title">System overview</h1><p id="view-subtitle">Follow actual connections, subscriptions, and message delivery.</p></div><span id="stream-status" class="badge">No run selected</span></header>
+    <section class="toolbar" aria-label="Run and playback controls">
+      <label>TRACE RUN<select id="run-select"><option value="">Select a recorded run</option></select></label>
+      <button id="refresh-runs" title="Refresh runs">↻ Refresh</button>
+      <div class="segmented"><button id="live-mode" class="selected">Live</button><button id="replay-mode">Replay</button></div>
+      <button id="pause-live">Pause live</button>
+      <span id="mode-badge" class="badge">—</span>
+    </section>
+    <section id="playback" class="playback hidden" aria-label="Replay controls">
+      <button id="begin" title="Jump to beginning">|←</button><button id="previous" title="Previous event">←</button><button id="play">Play</button><button id="next" title="Next event">→</button>
+      <input id="seek" type="range" min="0" max="0" value="0" aria-label="Replay position">
+      <span id="position">0 / 0</span><select id="speed" aria-label="Playback speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+    </section>
+    <div id="health" class="notice hidden" role="status"></div>
+    <section class="metrics" aria-label="Observed run statistics">
+      <div><span>CONNECTED CLIENTS</span><strong id="count-clients">0</strong><small>observed open connections</small></div>
+      <div><span>GAME CHANNELS</span><strong id="count-channels">0</strong><small>with observed subscriptions</small></div>
+      <div><span>DECODED COMMANDS</span><strong id="count-commands">0</strong><small>complete frames only</small></div>
+      <div><span>SOCKET WRITES COMPLETE</span><strong id="count-deliveries">0</strong><small>not proof of client processing</small></div>
+    </section>
+    <section class="filters" aria-label="Activity filters">
+      <label>CLIENT<select id="filter-client"><option value="">All clients</option></select></label>
+      <label>CHANNEL<select id="filter-channel"><option value="">All channels</option></select></label>
+      <label>THREAD<select id="filter-thread"><option value="">All threads</option></select></label>
+      <label>COMMAND<select id="filter-command"><option value="">All commands</option><option>CONNECT</option><option>SUBSCRIBE</option><option>SEND</option><option>UNSUBSCRIBE</option><option>DISCONNECT</option><option>UNKNOWN</option></select></label>
+      <button id="clear-filters">Clear filters</button>
+    </section>
+    <section id="overview" class="view">
+      <div class="two-columns"><article class="panel"><div class="panel-heading"><div><h2>Subscription topology</h2><p>Membership reconstructed from recorded changes</p></div><span class="badge">OBSERVED STATE</span></div><div id="topology"></div><div class="legend"><span class="dot blue"></span> Client <span class="dot green"></span> Channel <span class="legend-line"></span> Subscription</div></article>
+      <article class="panel"><div class="panel-heading"><div><h2>Recent commands</h2><p>Select a frame to inspect its journey</p></div></div><div id="recent-commands"></div></article></div>
+      <article class="panel architecture-note"><h2 id="architecture-title">Select a run to inspect its architecture</h2><p id="architecture-note">Start Java with tracing enabled, then refresh the run list. Previously recorded runs remain available without Java.</p><div class="flow-labels" id="architecture-flow"></div></article>
+    </section>
+    <section id="journey" class="view hidden"><article class="panel"><div class="panel-heading"><div><h2>One command. Its actual execution.</h2><p>Links use recorded IDs, never timestamp proximity.</p></div><select id="command-select" aria-label="Select decoded command"><option value="">Select a decoded command</option></select></div><div id="journey-content"></div></article></section>
+    <section id="workers" class="view hidden"><article class="panel"><div class="panel-heading"><div><h2>Execution across threads</h2><p id="timeline-note">Intervals represent elapsed execution, including blocking waits.</p></div></div><div id="timeline"></div><div class="legend"><span class="dot blue"></span> Executed task <span class="dot orange"></span> Completion not observed · Click a task for details</div></article></section>
+    <section id="log" class="view hidden"><article class="panel"><div class="panel-heading"><div><h2>Recorded events</h2><p id="log-count">0 events</p></div><div class="log-controls"><input id="search" placeholder="Search events…" aria-label="Search events"><select id="filter-type" aria-label="Event type"><option value="">All event types</option></select></div></div><div class="table-scroll"><table><thead><tr><th>TIME / SEQ</th><th>EVENT</th><th>COMPONENT</th><th>THREAD</th><th>CLIENT</th><th>CHANNEL</th><th>DETAILS</th></tr></thead><tbody id="event-rows"></tbody></table></div></article></section>
+    <footer>Server-side observations only. A completed socket write does not establish client-side receipt or processing.<span id="run-label"></span></footer>
+  </main>
+  <dialog id="event-dialog"><div class="panel-heading"><h2>Event details</h2><button id="close-dialog" aria-label="Close details">✕</button></div><pre id="event-json"></pre><div class="dialog-actions"><button id="copy-json">Copy JSON</button><button id="inspect-command">Inspect command journey →</button></div></dialog>
+</body>
+</html>

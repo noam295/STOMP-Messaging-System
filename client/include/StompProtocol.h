@@ -9,12 +9,17 @@
 
 
 class StompProtocol {
+public:
+    enum class SessionState { Disconnected, Connecting, Connected, Disconnecting };
+
 private:
     // --- State Management ---
-    std::atomic<bool> shouldTerminate;// Becomes true when an error is received or after a successful logout
-                                      // uses atomic to ensure thread safe without lock
+    // Both threads observe transitions: only Connected accepts application commands.
+    std::atomic<SessionState> state;
+    // Receiver latches the matching receipt; keyboard owner reads it before reset after join.
+    std::atomic<bool> logoutAcknowledged;
     std::string username;             // Stores the current username (used for the "user" header in SEND frames)
-    
+
     // --- ID Counters ---
     int subscriptionIdCounter;      // Running counter for SUBSCRIBE id
     int receiptIdCounter;           // Running counter for receipt-id
@@ -38,11 +43,14 @@ private:
 
     /**
      * Mapping: Game Name -> (User Name -> List of Events)
-     * Purpose: store the history of reports received from the server.
+     * History is isolated by game and reporter, including reports saved before self-echo.
      * The server does not keep history, so the client must keep it in memory
      * in order to implement the 'summary' command.
      */
-    std::map<std::string, std::map<std::string, std::vector<Event>>> receivedEvents; 
+    std::map<std::string, std::map<std::string, std::vector<Event>>> receivedEvents;
+
+    // Count locally saved bodies awaiting their server echo (guarded by mtx).
+    std::map<std::string, std::map<std::string, size_t>> pendingOwnReports;
 
     // --- Thread Safety ---
     /**
@@ -53,30 +61,23 @@ private:
     std::mutex mtx;
 
     // --- Private Helper Methods (Frame Generation) ---
-    // These functions generate strings according to the STOMP frame format (pages 13-16)
+    // Frames omit their NUL terminator; ConnectionHandler appends it exactly once.
 
     std::string generateConnectFrame(std::string host, std::string login, std::string passcode);
     std::string generateSubscribeFrame(std::string destination, int id, int receipt);
-    std::string generateUnsubscribeFrame(std::string destination, int id, int receipt); // destination is mainly needed for internal tracking logic if used
+    std::string generateUnsubscribeFrame(std::string destination, int id, int receipt);
     std::string generateSendFrame(std::string destination, Event& event);
     std::string generateDisconnectFrame(int receipt);
 
     // Helper function to parse the body of a MESSAGE frame and convert it into an Event object
     Event parseMessageBodyToEvent(std::string body , std::string& reportingUser);
 
-    //Helper func to summary all the event to a given game name to a given file path - locks the memory
+    // Copy the relevant history under mtx, then sort and write without holding it.
     void saveGameSummary(const std::string& game_name, const std::string& user_name, const std::string& file_path);
 
 public:
-    // Constructor
     StompProtocol();
-    /**
-     * ---  Rule of 3:  ---
-     * We use the default destructor since it will call the
-     * default destructor of all the members
-     * The copy constructor and copy assignment operator are deleted
-     * because a class containing a mutex cannot be safely copied.
-     */
+    // A mutex-owning session cannot be copied; member destructors release its storage.
     ~StompProtocol() = default;
     StompProtocol(const StompProtocol&) = delete;
     StompProtocol& operator=(const StompProtocol&) = delete;
@@ -99,5 +100,12 @@ public:
 
     // --- Getters / Setters ---
     bool isConnected() const;
+    bool isSessionActive() const;
+    SessionState getState() const;
+    bool isLogoutAcknowledged() const;
+    void terminateSession();
+    // Called by the keyboard owner only after the socket thread has been joined.
+    // Keep counters increasing so old receipt IDs cannot match a new session.
+    void resetSession();
     void setUsername(std::string username);
 };

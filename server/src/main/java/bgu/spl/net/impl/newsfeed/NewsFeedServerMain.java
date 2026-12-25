@@ -6,21 +6,7 @@ import bgu.spl.net.srv.Server;
 
 public class NewsFeedServerMain {
 
+    // News-feed course example; not wired to the STOMP-specific server interface.
     public static void main(String[] args) {
-        NewsFeed feed = new NewsFeed(); //one shared object
-
-        // you can use any server... 
-        Server.threadPerClient(
-                7777, //port
-                () -> new RemoteCommandInvocationProtocol<>(feed), //protocol factory
-                ObjectEncoderDecoder::new //message encoder decoder factory
-        ).serve();
-
-        // Server.reactor(
-        //         Runtime.getRuntime().availableProcessors(),
-        //         7777, //port
-        //         () ->  new RemoteCommandInvocationProtocol<>(feed), //protocol factory
-        //         ObjectEncoderDecoder::new //message encoder decoder factory
-        // ).serve();
     }
 }

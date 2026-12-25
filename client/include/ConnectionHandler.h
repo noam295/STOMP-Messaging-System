@@ -45,7 +45,10 @@ public:
 	// Returns false in case connection is closed before all the data is sent.
 	bool sendFrameAscii(const std::string &frame, char delimiter);
 
-	// Close down the connection properly.
+	// Wake a blocked reader without closing the shared socket object.
+	void shutdown();
+
+	// Close down the connection properly after the reader has been joined.
 	void close();
 
 }; //class ConnectionHandler

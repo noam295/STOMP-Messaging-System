@@ -1,4 +1,5 @@
 #include "../include/ConnectionHandler.h"
+#include <sys/socket.h>
 
 using boost::asio::ip::tcp;
 
@@ -75,8 +76,8 @@ bool ConnectionHandler::sendLine(std::string &line) {
 
 bool ConnectionHandler::getFrameAscii(std::string &frame, char delimiter) {
 	char ch;
-	// Stop when we encounter the null character.
-	// Notice that the null character is not appended to the frame string.
+	// TCP read boundaries are irrelevant: accumulate until the requested delimiter.
+	// The STOMP NUL is consumed here rather than passed to the protocol parser.
 	try {
 		do {
 			if (!getBytes(&ch, 1)) {
@@ -92,17 +93,19 @@ bool ConnectionHandler::getFrameAscii(std::string &frame, char delimiter) {
 	return true;
 }
 
+// Frame builders omit the delimiter; the transport appends it once.
 bool ConnectionHandler::sendFrameAscii(const std::string &frame, char delimiter) {
 	bool result = sendBytes(frame.c_str(), frame.length());
 	if (!result) return false;
 	return sendBytes(&delimiter, 1);
 }
 
-// Close down the connection properly.
+// Only the keyboard owner calls shutdown/close. The descriptor stays open until join.
+void ConnectionHandler::shutdown() {
+    if (socket_.is_open()) ::shutdown(socket_.native_handle(), SHUT_RDWR);
+}
+
 void ConnectionHandler::close() {
-	try {
-		socket_.close();
-	} catch (...) {
-		std::cout << "closing failed: connection already closed" << std::endl;
-	}
+    boost::system::error_code ignored;
+    socket_.close(ignored);
 }
