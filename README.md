@@ -24,6 +24,19 @@ viewer. `EventTracer`, `TraceContext`, and the server's instrumentation calls ar
 intentional observability components; their metadata is separate from the STOMP
 wire protocol. The viewer reads local trace files and does not control the server.
 
+![Message Journey tracing a CONNECT command through socket read, worker processing, command decoding, and response delivery.](docs/images/architecture-visualizer-message-journey.png)
+
+*Message Journey: a CONNECT command traced through the server to its response socket write.*
+
+<details>
+<summary>View the Event Log</summary>
+
+![Event Log showing recorded connection, socket read, actor task, authentication, and response write events.](docs/images/architecture-visualizer-event-log.png)
+
+*Event Log: recorded execution events with timestamps, components, threads, and connection details.*
+
+</details>
+
 **Quick start:** after completing the [prerequisites](#prerequisites) and
 [build steps](#build-and-run), use separate terminals on the same Linux machine:
 
